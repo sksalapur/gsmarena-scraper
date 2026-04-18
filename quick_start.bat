@@ -40,6 +40,7 @@ goto menu
 :db_stats
 echo.
 echo Database Statistics...
+set PYTHONIOENCODING=utf-8
 python db_cli.py stats
 echo.
 pause
@@ -99,15 +100,16 @@ if "%query%"=="" (
 )
 echo.
 echo Searching for "%query%"...
-python db_cli.py search --query "%query%"
+set PYTHONIOENCODING=utf-8
+python db_cli.py search "%query%"
 echo.
 pause
 goto menu
 
 :compare
 echo.
-set /p device1="Enter first device name: "
-set /p device2="Enter second device name: "
+set /p device1="Enter first device name (e.g., iPhone 15): "
+set /p device2="Enter second device name (e.g., Galaxy S24): "
 if "%device1%"=="" (
     echo No device specified.
     goto menu
@@ -118,7 +120,9 @@ if "%device2%"=="" (
 )
 echo.
 echo Comparing "%device1%" vs "%device2%"...
-python db_cli.py compare --devices "%device1%" "%device2%"
+set PYTHONIOENCODING=utf-8
+python db_cli.py search "%device1%"
+python db_cli.py search "%device2%"
 echo.
 pause
 goto menu
@@ -133,23 +137,40 @@ echo 4. Specific brand (CSV)
 echo.
 set /p export_choice="Choose export option (1-4): "
 
-if "%export_choice%"=="1" (
-    echo Exporting all devices to JSON...
-    python db_cli.py export --format json --output all_devices.json
-) else if "%export_choice%"=="2" (
-    echo Exporting all devices to CSV...
-    python db_cli.py export --format csv --output all_devices.csv
-) else if "%export_choice%"=="3" (
-    set /p brand="Enter brand name: "
-    echo Exporting %brand% devices to JSON...
-    python db_cli.py export --format json --output %brand%_devices.json --brand "%brand%"
-) else if "%export_choice%"=="4" (
-    set /p brand="Enter brand name: "
-    echo Exporting %brand% devices to CSV...
-    python db_cli.py export --format csv --output %brand%_devices.csv --brand "%brand%"
-) else (
-    echo Invalid choice.
-)
+if "%export_choice%"=="1" goto export_all_json
+if "%export_choice%"=="2" goto export_all_csv
+if "%export_choice%"=="3" goto export_brand_json
+if "%export_choice%"=="4" goto export_brand_csv
+echo Invalid choice.
+goto menu
+
+:export_all_json
+echo Exporting all devices to JSON...
+set PYTHONIOENCODING=utf-8
+python db_cli.py export --format json --output all_devices.json
+goto export_done
+
+:export_all_csv
+echo Exporting all devices to CSV...
+set PYTHONIOENCODING=utf-8
+python db_cli.py export --format csv --output all_devices.csv
+goto export_done
+
+:export_brand_json
+set /p target_brand="Enter brand name: "
+echo Exporting %target_brand% devices to JSON...
+set PYTHONIOENCODING=utf-8
+python db_cli.py export --format json --output %target_brand%_devices.json --brand "%target_brand%"
+goto export_done
+
+:export_brand_csv
+set /p target_brand="Enter brand name: "
+echo Exporting %target_brand% devices to CSV...
+set PYTHONIOENCODING=utf-8
+python db_cli.py export --format csv --output %target_brand%_devices.csv --brand "%target_brand%"
+goto export_done
+
+:export_done
 echo.
 pause
 goto menu

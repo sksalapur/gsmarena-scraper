@@ -189,26 +189,27 @@ def cmd_compare(args):
 
 def cmd_export(args):
     """Export data"""
+    db = GSMArenaQuery(args.database)
+    brand_filter = getattr(args, 'brand', None)
+    
+    if brand_filter:
+        devices = db.search_devices(brand=brand_filter, limit=100000)
+    else:
+        devices = db.search_devices(limit=100000)
+
     if args.format == 'json':
-        from db_integration import DatabaseIntegratedScraper
-        
-        db_scraper = DatabaseIntegratedScraper(args.database)
-        index_data = db_scraper.export_to_json_index(args.output)
-        print(f"✅ Exported {len(index_data['devices'])} devices to {args.output}")
-        db_scraper.close()
+        import json
+        with open(args.output, 'w', encoding='utf-8') as f:
+            json.dump(devices, f, indent=2, ensure_ascii=False)
+        print(f"✅ Exported {len(devices)} devices to {args.output}")
     
     elif args.format == 'csv':
         import csv
-        db = GSMArenaQuery(args.database)
-        
-        all_devices = db.search_devices(limit=10000)
-        
         with open(args.output, 'w', newline='', encoding='utf-8') as csvfile:
             fieldnames = ['brand', 'name', 'display_size', 'chipset', 'memory', 'battery', 'camera', 'url']
             writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
-            
             writer.writeheader()
-            for device in all_devices:
+            for device in devices:
                 writer.writerow({
                     'brand': device['brand'],
                     'name': device['name'],
@@ -219,9 +220,9 @@ def cmd_export(args):
                     'camera': device['camera'] or '',
                     'url': device['url']
                 })
-        
-        print(f"✅ Exported {len(all_devices)} devices to {args.output}")
-        db.close()
+        print(f"✅ Exported {len(devices)} devices to {args.output}")
+    
+    db.close()
 
 def cmd_migrate(args):
     """Migrate JSON data to database"""
@@ -298,6 +299,7 @@ Examples:
     export_parser = subparsers.add_parser('export', help='Export data')
     export_parser.add_argument('--format', choices=['json', 'csv'], default='json', help='Export format')
     export_parser.add_argument('--output', default='export.json', help='Output file')
+    export_parser.add_argument('--brand', help='Filter by brand for export')
     
     # Migrate command
     subparsers.add_parser('migrate', help='Migrate JSON data to database')
